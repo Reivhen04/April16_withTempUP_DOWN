@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCC S.T.A.T.S. | Settings</title>
+    <link rel="icon" type="image/png" href="pcctruelogo.png">
+    <link rel="stylesheet" href="style.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="antialiased bg-gray-50">
+
+    <div id="logoutModal" class="modal-overlay" onclick="closeLogoutModal(event)">
+        <div class="modal-content text-center" onclick="event.stopPropagation()">
+            <div class="flex justify-center mb-4">
+                <div class="p-4 bg-red-50 rounded-full text-[#800000]">
+                    <i data-lucide="log-out" class="w-10 h-10"></i>
+                </div>
+            </div>
+            <h2 class="font-black text-xl text-gray-800 uppercase mb-2">Confirm Logout</h2>
+            <p class="text-[10px] font-bold text-gray-400 uppercase mb-8">Are you sure you want to end your session?</p>
+            <div class="flex gap-3">
+                <button onclick="document.getElementById('logoutModal').style.display='none'" class="flex-1 bg-gray-100 text-gray-400 font-black py-4 rounded-2xl hover:bg-gray-200 transition-all uppercase text-xs">Cancel</button>
+                <button onclick="logout()" class="flex-1 bg-[#800000] text-white font-black py-4 rounded-2xl shadow-lg hover:bg-[#600000] transition-all uppercase text-xs">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteModal" class="modal-overlay" onclick="closeDeleteModal(event)">
+        <div class="modal-content text-center" onclick="event.stopPropagation()">
+            <div class="flex justify-center mb-4">
+                <div class="p-4 bg-red-50 rounded-full text-red-600">
+                    <i data-lucide="trash-2" class="w-10 h-10"></i>
+                </div>
+            </div>
+            <h2 class="font-black text-xl text-gray-800 uppercase mb-2">Delete Room?</h2>
+            <p class="text-[10px] font-bold text-gray-400 uppercase mb-8 leading-relaxed">
+                This action is permanent. All data for <span id="delete-room-display" class="text-red-600"></span> will be erased from the system.
+            </p>
+            <div class="flex gap-3">
+                <button onclick="document.getElementById('deleteModal').style.display='none'" class="flex-1 bg-gray-100 text-gray-400 font-black py-4 rounded-2xl hover:bg-gray-200 transition-all uppercase text-xs">Cancel</button>
+                <button onclick="executeDelete()" class="flex-1 bg-red-600 text-white font-black py-4 rounded-2xl shadow-lg hover:bg-red-700 transition-all uppercase text-xs">Confirm Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="menu-toggle" class="sm:hidden p-4 absolute top-0 left-0 text-[#800000] z-50"><i data-lucide="menu"></i></button>
+
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header"><i data-lucide="shield-check"></i> PCC STATS</div>
+        <nav class="flex-grow mt-6">
+            <a href="1_dashboard_trial.html" class="nav-item"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+            <a href="2_analytics_trial.html" class="nav-item"><i data-lucide="bar-chart-3"></i> Analytics</a>
+            <a href="3_alert_trial.html" class="nav-item"><i data-lucide="bell"></i> Alerts</a>
+            <a href="4_settings_trial.html" class="nav-item active"><i data-lucide="settings"></i> Settings</a>
+        </nav>
+        <div class="p-4 border-t border-white/10">
+            <button onclick="confirmLogout()" class="nav-item opacity-60 w-full text-left"><i data-lucide="log-out"></i> Logout</button>
+        </div>
+    </aside>
+
+    <main class="main-wrapper">
+        <div class="max-w-[1440px] mx-auto">
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+                <div class="stats-card card-maroon shadow-md">
+                    <div class="bg-white/20 p-3 rounded-xl">
+                        <i data-lucide="layers" class="text-white w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] uppercase font-bold opacity-70 tracking-widest">Total Rooms</p>
+                        <h2 id="total-labs-count" class="text-3xl font-black">0</h2>
+                    </div>
+                </div>
+
+                <div class="stats-card card-green shadow-sm">
+                    <div class="bg-green-100 p-3 rounded-xl text-green-600">
+                        <i data-lucide="check-circle" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] uppercase font-bold text-gray-400 tracking-widest">Normal</p>
+                        <h2 id="normal-labs-count" class="text-3xl font-black text-gray-800">0</h2>
+                    </div>
+                </div>
+
+                <div class="stats-card card-yellow shadow-sm">
+                    <div class="bg-yellow-100 p-3 rounded-xl text-yellow-600">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] uppercase font-bold text-gray-400 tracking-widest">Critical</p>
+                        <h2 id="alert-count" class="text-3xl font-black text-gray-800">0</h2>
+                    </div>
+                </div>
+
+                <div class="stats-card card-blue shadow-sm">
+                    <div class="bg-blue-100 p-3 rounded-xl text-blue-600">
+                        <i data-lucide="thermometer" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] uppercase font-bold text-gray-400 tracking-widest">Avg Temp</p>
+                        <h2 id="avg-temp" class="text-3xl font-black text-gray-800">--°C</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-20">
+                <div class="lg:col-span-4 card p-6 h-fit">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Select Room</h3>
+                    
+                    <div class="relative mb-6">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                        <input type="text" id="room-search" oninput="renderLabList()" placeholder="Search room..." 
+                               class="w-full bg-gray-50 border border-gray-100 rounded-xl py-3 pl-10 pr-4 text-xs font-bold uppercase tracking-tight focus:outline-none focus:ring-2 focus:ring-[#800000]/10 transition-all">
+                    </div>
+
+                    <div id="lab-list" class="space-y-3"></div>
+                </div>
+
+                <div class="lg:col-span-8 space-y-6">
+                    <div class="card p-8">
+                        <div class="flex items-center justify-between mb-8 border-b border-gray-100 pb-4">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="sliders" class="text-[#800000] w-5 h-5"></i>
+                                <h3 class="font-bold text-gray-700 uppercase tracking-wider text-xs">Threshold Configuration</h3>
+                            </div>
+                            <span id="config-lab-name" class="text-[10px] bg-[#800000] text-white font-bold px-4 py-1.5 rounded-full uppercase tracking-widest">Select a Room</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+                            <div class="bg-gray-50 rounded-xl p-6 text-center border border-gray-100">
+                                <p id="curr-temp-display" class="text-4xl font-black text-gray-800">--</p>
+                                <p class="text-[10px] text-gray-400 mt-2 uppercase font-bold tracking-widest">Live Temp</p>
+                            </div>
+                            <div class="bg-blue-50 rounded-xl p-6 text-center border border-blue-100">
+                                <p id="curr-min-display" class="text-4xl font-black text-blue-600">--</p>
+                                <p class="text-[10px] text-blue-400 mt-2 uppercase font-bold tracking-widest">Active Min</p>
+                            </div>
+                            <div class="bg-red-50 rounded-xl p-6 text-center border border-red-100">
+                                <p id="curr-max-display" class="text-4xl font-black text-red-600">--</p>
+                                <p class="text-[10px] text-red-400 mt-2 uppercase font-bold tracking-widest">Active Max</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+                            <div class="space-y-3">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest">Set New Minimum (°C)</label>
+                                <input type="number" id="input-min" class="input-threshold w-full outline-none focus:ring-4 focus:ring-[#800000]/10 transition-all">
+                            </div>
+                            <div class="space-y-3">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest">Set New Maximum (°C)</label>
+                                <input type="number" id="input-max" class="input-threshold w-full outline-none focus:ring-4 focus:ring-[#800000]/10 transition-all">
+                            </div>
+                        </div>
+
+                        <button onclick="saveSettings()" class="w-full bg-[#800000] hover:bg-black text-white font-black py-6 rounded-2xl flex items-center justify-center gap-4 shadow-xl active:scale-[0.97] transition-all uppercase tracking-widest">
+                            <i data-lucide="zap" class="w-6 h-6"></i> Sync to ESP32 Hardware
+                        </button>
+                    </div>
+
+                    <div class="card p-8">
+                        <div class="flex items-center gap-3 mb-8 border-b border-gray-100 pb-4">
+                            <i data-lucide="info" class="text-[#800000] w-5 h-5"></i>
+                            <h3 class="font-bold text-gray-700 uppercase tracking-wider text-xs">Laboratory Information Settings</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div class="space-y-2 md:col-span-2">
+                                <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Custom Room Name</label>
+                                <input type="text" id="input-room-name" class="info-input" placeholder="e.g. Computer Lab 101">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Building Name</label>
+                                <input type="text" id="input-building" class="info-input" placeholder="e.g. St. Joseph Building">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Floor Level</label>
+                                <input type="text" id="input-floor" class="info-input" placeholder="e.g. 4th Floor">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Air Condition Type</label>
+                                <select id="input-ac-type" class="info-input">
+                                    <option value="Inverter">Inverter</option>
+                                    <option value="Non-Inverter">Non-Inverter</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">AC Model/Brand</label>
+                                <input type="text" id="input-ac-model" class="info-input" placeholder="e.g. Koppel 1KU536">
+                            </div>
+                        </div>
+
+                        <button onclick="saveLabInfo()" class="w-full bg-gray-800 hover:bg-black text-white font-black py-6 rounded-2xl flex items-center justify-center gap-4 shadow-xl active:scale-[0.97] transition-all uppercase tracking-widest">
+                            <i data-lucide="save" class="w-6 h-6"></i> Update Dashboard Info
+                        </button>
+
+                        <button onclick="confirmDelete()" class="w-full mt-4 bg-white border-2 border-red-50 text-red-500 font-black py-4 rounded-2xl hover:bg-red-50 transition-all uppercase tracking-widest flex items-center justify-center gap-2 text-[10px]">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Room from Database
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-gray-400 px-2">
+                <div class="flex items-center gap-2">
+                    <span class="flex h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse"></span>
+                    Real-time Database Connection: Active
+                </div>
+                <div id="last-update" class="bg-gray-200 px-3 py-1 rounded text-gray-600 tracking-tighter">WAITING FOR SIGNAL...</div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD6hDeluQQcKSgs-04ZGSc8kzJj1IigLQI",
+            databaseURL: "https://iot-capstone-44337-default-rtdb.asia-southeast1.firebasedatabase.app/",
+            projectId: "iot-capstone-44337"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let labKeys = [];
+        let labsData = {};
+        let selectedRoom = null;
+
+        function confirmLogout() {
+            document.getElementById('logoutModal').style.display = 'flex';
+            lucide.createIcons();
+        }
+
+        function closeLogoutModal(e) {
+            if (e.target.id === 'logoutModal') document.getElementById('logoutModal').style.display = 'none';
+        }
+
+        function logout() { window.location.href = "login.html"; }
+
+        function startRealtimeSync() {
+            db.ref().on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (!data) {
+                    labsData = {};
+                    labKeys = [];
+                    updateGlobalUI();
+                    renderLabList();
+                    document.getElementById('config-lab-name').innerText = "Select a Room";
+                    return;
+                }
+                labsData = data;
+                labKeys = Object.keys(data).filter(key => key.startsWith("Room_"));
+                
+                if (!selectedRoom && labKeys.length > 0) selectedRoom = labKeys[0];
+                updateGlobalUI();
+                renderLabList();
+                if (selectedRoom) refreshConfigUI();
+            });
+        }
+
+        function renderLabList() {
+            const container = document.getElementById('lab-list');
+            const searchTerm = document.getElementById('room-search').value.toLowerCase();
+            
+            container.innerHTML = labKeys
+                .filter(key => {
+                    const roomData = labsData[key];
+                    const label = (roomData.specs && roomData.specs.customName) 
+                                ? roomData.specs.customName 
+                                : key.replace('_', ' ');
+                    return label.toLowerCase().includes(searchTerm);
+                })
+                .map((key) => {
+                    const isActive = key === selectedRoom;
+                    const roomData = labsData[key];
+                    const temp = roomData.temperature || 0;
+                    
+                    const label = (roomData.specs && roomData.specs.customName) 
+                                  ? roomData.specs.customName 
+                                  : key.replace('_', ' '); 
+                    
+                    return `
+                        <div onclick="selectLab('${key}')" class="p-4 rounded-xl flex justify-between items-center cursor-pointer transition-all border ${isActive ? 'active-lab-card shadow-lg' : 'bg-white border-gray-100 text-gray-800 hover:bg-gray-50'}">
+                            <span class="font-bold text-sm tracking-tighter uppercase">${label}</span>
+                            <div class="flex items-center gap-2">
+                                 <span class="text-[10px] font-black ${isActive ? 'text-white' : 'text-[#800000]'}">${parseFloat(temp).toFixed(1)}°</span>
+                                 <i data-lucide="chevron-right" class="w-3 h-3 ${isActive ? 'opacity-100' : 'opacity-20'}"></i>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            lucide.createIcons();
+        }
+
+        function selectLab(roomKey) {
+            selectedRoom = roomKey;
+            refreshConfigUI();
+            renderLabList();
+        }
+
+        function refreshConfigUI() {
+            if (!selectedRoom || !labsData[selectedRoom]) return;
+            const data = labsData[selectedRoom];
+            const thresholds = data.thresholds || { minTemp: 0, maxTemp: 0 };
+            const specs = data.specs || {};
+            
+            const displayName = specs.customName || selectedRoom.replace('_', ' ');
+            document.getElementById('config-lab-name').innerText = displayName;
+
+            document.getElementById('curr-temp-display').innerText = (data.temperature || 0).toFixed(1) + "°";
+            document.getElementById('curr-min-display').innerText = (thresholds.minTemp || 0) + "°";
+            document.getElementById('curr-max-display').innerText = (thresholds.maxTemp || 0) + "°";
+            
+            if (document.activeElement.tagName !== 'INPUT') {
+                document.getElementById('input-room-name').value = specs.customName || "";
+                document.getElementById('input-min').value = thresholds.minTemp || "";
+                document.getElementById('input-max').value = thresholds.maxTemp || "";
+                document.getElementById('input-building').value = specs.building || "";
+                document.getElementById('input-floor').value = specs.floor || "";
+                document.getElementById('input-ac-type').value = specs.acType || "Inverter";
+                document.getElementById('input-ac-model').value = specs.acModel || "";
+            }
+        }
+
+        function updateGlobalUI() {
+            let totalT = 0, alerts = 0, count = 0;
+            labKeys.forEach(key => {
+                const d = labsData[key];
+                totalT += (d.temperature || 0);
+                if (d.status === "ALARM" || (d.temperature > 30)) alerts++;
+                count++;
+            });
+            document.getElementById('total-labs-count').innerText = count;
+            document.getElementById('normal-labs-count').innerText = (count - alerts);
+            document.getElementById('avg-temp').innerText = count > 0 ? (totalT / count).toFixed(1) + "°C" : "--°C";
+            document.getElementById('alert-count').innerText = alerts;
+            document.getElementById('last-update').innerText = "LAST SYNC: " + new Date().toLocaleTimeString();
+        }
+
+        function saveSettings() {
+            if (!selectedRoom) return;
+            const min = parseFloat(document.getElementById('input-min').value);
+            const max = parseFloat(document.getElementById('input-max').value);
+            
+            db.ref(`${selectedRoom}/thresholds`).update({ minTemp: min, maxTemp: max })
+            .then(() => Swal.fire({ icon: 'success', title: 'Hardware Synced', timer: 1000, showConfirmButton: false }));
+        }
+
+        function saveLabInfo() {
+            if (!selectedRoom) return;
+            const specs = {
+                customName: document.getElementById('input-room-name').value,
+                building: document.getElementById('input-building').value,
+                floor: document.getElementById('input-floor').value,
+                acType: document.getElementById('input-ac-type').value,
+                acModel: document.getElementById('input-ac-model').value
+            };
+            db.ref(`${selectedRoom}/specs`).update(specs)
+            .then(() => Swal.fire({ icon: 'success', title: 'Info Updated', timer: 1000, showConfirmButton: false }));
+        }
+
+        function confirmDelete() {
+            if (!selectedRoom) {
+                Swal.fire({ icon: 'error', title: 'No Room Selected', text: 'Please select a room to delete.' });
+                return;
+            }
+            const roomData = labsData[selectedRoom];
+            const displayName = (roomData.specs && roomData.specs.customName) ? roomData.specs.customName : selectedRoom.replace('_', ' ');
+            
+            document.getElementById('delete-room-display').innerText = displayName;
+            document.getElementById('deleteModal').style.display = 'flex';
+            lucide.createIcons();
+        }
+
+        function closeDeleteModal(e) {
+            if (e.target.id === 'deleteModal') document.getElementById('deleteModal').style.display = 'none';
+        }
+
+        function executeDelete() {
+            if (!selectedRoom) return;
+
+            db.ref(selectedRoom).remove()
+                .then(() => {
+                    document.getElementById('deleteModal').style.display = 'none';
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Room Deleted',
+                        text: 'The room has been removed from the database.',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    selectedRoom = null; 
+                })
+                .catch((error) => {
+                    console.error("Delete failed: ", error);
+                    Swal.fire({ icon: 'error', title: 'Delete Failed', text: error.message });
+                });
+        }
+
+        document.getElementById('menu-toggle').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('hidden'));
+        startRealtimeSync();
+    </script>
+</body>
+</html>
